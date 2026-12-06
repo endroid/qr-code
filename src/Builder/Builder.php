@@ -51,6 +51,8 @@ final readonly class Builder implements BuilderInterface
         private ?int $logoResizeToWidth = null,
         private ?int $logoResizeToHeight = null,
         private bool $logoPunchoutBackground = false,
+        // QrCode option, added last to keep positional arguments backwards compatible
+        private int $minimumVersion = 1,
     ) {}
 
     /** @param array<string, mixed>|null $writerOptions */
@@ -100,6 +102,7 @@ final readonly class Builder implements BuilderInterface
             roundBlockSizeMode: $roundBlockSizeMode ?? $this->roundBlockSizeMode,
             foregroundColor: $foregroundColor ?? $this->foregroundColor,
             backgroundColor: $backgroundColor ?? $this->backgroundColor,
+            minimumVersion: $this->minimumVersion,
         );
 
         $logo = $createLogo

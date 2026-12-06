@@ -196,6 +196,11 @@ size can result in additional padding to compensate for the rounding difference.
 And finally the encoding (default UTF-8 to support large character sets) can be
 set to `ISO-8859-1` if possible to improve readability.
 
+Short data results in a small QR code version, in which a logo covers a larger
+share of the data than the error correction can restore. Pass a `minimumVersion`
+(1 to 40) to the builder or the `QrCode` constructor to enlarge these small codes:
+codes that already need a higher version are left unchanged.
+
 ## Validating the generated QR code
 
 If you need to be extra sure the QR code you generated is readable and contains

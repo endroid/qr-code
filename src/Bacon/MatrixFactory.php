@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Endroid\QrCode\Bacon;
 
+use BaconQrCode\Common\Version;
 use BaconQrCode\Encoder\Encoder;
 use Endroid\QrCode\Matrix\Matrix;
 use Endroid\QrCode\Matrix\MatrixFactoryInterface;
 use Endroid\QrCode\Matrix\MatrixInterface;
+use Endroid\QrCode\QrCode;
 use Endroid\QrCode\QrCodeInterface;
 
 final readonly class MatrixFactory implements MatrixFactoryInterface
@@ -18,11 +20,20 @@ final readonly class MatrixFactory implements MatrixFactoryInterface
         $baconErrorCorrectionLevel = ErrorCorrectionLevelConverter::convertToBaconErrorCorrectionLevel(
             $qrCode->getErrorCorrectionLevel(),
         );
-        $baconMatrix = Encoder::encode(
-            $qrCode->getData(),
-            $baconErrorCorrectionLevel,
-            strval($qrCode->getEncoding()),
-        )->getMatrix();
+        $encoding = strval($qrCode->getEncoding());
+        $baconQrCode = Encoder::encode($qrCode->getData(), $baconErrorCorrectionLevel, $encoding);
+
+        $minimumVersion = $qrCode instanceof QrCode ? $qrCode->getMinimumVersion() : 1;
+        if ($baconQrCode->getVersion()->getVersionNumber() < $minimumVersion) {
+            $baconQrCode = Encoder::encode(
+                $qrCode->getData(),
+                $baconErrorCorrectionLevel,
+                $encoding,
+                Version::getVersionForNumber($minimumVersion),
+            );
+        }
+
+        $baconMatrix = $baconQrCode->getMatrix();
 
         $blockValues = [];
         $columnCount = $baconMatrix->getWidth();

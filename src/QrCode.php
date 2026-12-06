@@ -20,6 +20,7 @@ final readonly class QrCode implements QrCodeInterface
         private RoundBlockSizeMode $roundBlockSizeMode = RoundBlockSizeMode::Margin,
         private ColorInterface $foregroundColor = new Color(0, 0, 0),
         private ColorInterface $backgroundColor = new Color(255, 255, 255),
+        private int $minimumVersion = 1,
     ) {}
 
     #[\Override]
@@ -68,5 +69,11 @@ final readonly class QrCode implements QrCodeInterface
     public function getBackgroundColor(): ColorInterface
     {
         return $this->backgroundColor;
+    }
+
+    /** Not part of QrCodeInterface until the next major version, to remain backwards compatible. */
+    public function getMinimumVersion(): int
+    {
+        return $this->minimumVersion;
     }
 }

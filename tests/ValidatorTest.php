@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Endroid\QrCode\Tests;
 
 use Endroid\QrCode\Builder\Builder;
+use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\Writer\Result\PngResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -25,6 +26,24 @@ final class ValidatorTest extends TestCase
 
         $this->assertInstanceOf(PngResult::class, $result);
         $this->assertEquals('image/png', $result->getMimeType());
+    }
+
+    #[TestDox('Short data with a logo stays readable')]
+    public function testShortDataWithLogoIsReadable(): void
+    {
+        $builder = new Builder(
+            validateResult: true,
+            data: 'https://example.com',
+            errorCorrectionLevel: ErrorCorrectionLevel::Medium,
+            logoPath: __DIR__.'/assets/bender.png',
+            logoResizeToWidth: 75,
+            logoPunchoutBackground: true,
+            minimumVersion: 6,
+        );
+
+        $result = $builder->build();
+
+        $this->assertSame(41, $result->getMatrix()->getBlockCount());
     }
 
     public static function dataProvider(): iterable

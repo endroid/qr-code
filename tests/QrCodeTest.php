@@ -201,6 +201,20 @@ final class QrCodeTest extends TestCase
         $matrixFactory->create($qrCode);
     }
 
+    #[TestDox('Minimum version enlarges small codes and leaves larger codes unchanged')]
+    public function testMinimumVersion(): void
+    {
+        $matrixFactory = new MatrixFactory();
+
+        // Version 1 has 21 blocks per side, version 6 has 41 and version 13 has 69
+        $this->assertSame(21, $matrixFactory->create(new QrCode('QR Code'))->getBlockCount());
+        $this->assertSame(41, $matrixFactory->create(new QrCode('QR Code', minimumVersion: 6))->getBlockCount());
+
+        $aLotOfData = str_repeat('alot', 100);
+        $this->assertSame(69, $matrixFactory->create(new QrCode($aLotOfData))->getBlockCount());
+        $this->assertSame(69, $matrixFactory->create(new QrCode($aLotOfData, minimumVersion: 6))->getBlockCount());
+    }
+
     #[TestDox('PNG Writer does not accept SVG logo, while SVG writer does')]
     public function testSvgLogo(): void
     {
