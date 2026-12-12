@@ -46,14 +46,10 @@ final readonly class LogoImageData
             return new self($data, null, $mimeType, $width, $height, $logo->getPunchoutBackground());
         }
 
-        if (!function_exists('imagecreatefromstring')) {
-            throw new \Exception('Function "imagecreatefromstring" does not exist: check your GD installation');
-        }
-
         error_clear_last();
-        $image = @imagecreatefromstring($data);
+        $image = function_exists('imagecreatefromstring') ? @imagecreatefromstring($data) : null;
 
-        if (!$image) {
+        if (false === $image) {
             $errorDetails = error_get_last()['message'] ?? 'invalid data';
             throw new \Exception(sprintf(
                 'Unable to parse image data at path "%s": %s',
@@ -62,36 +58,22 @@ final readonly class LogoImageData
             ));
         }
 
-        // No target width and height specified: use from original image
-        if (null !== $width && null !== $height) {
-            return new self($data, $image, $mimeType, $width, $height, $logo->getPunchoutBackground());
+        $size = null === $image ? @getimagesizefromstring($data) : [imagesx($image), imagesy($image)];
+        if (false === $size || min($size[0], $size[1]) <= 0) {
+            throw new \Exception(sprintf(
+                'Unable to parse image data at path "%s": invalid dimensions',
+                $logo->getPath(),
+            ));
         }
+        [$sourceWidth, $sourceHeight] = $size;
 
-        // Only target width specified: calculate height
-        if (null !== $width) {
-            return new self(
-                $data,
-                $image,
-                $mimeType,
-                $width,
-                intval((imagesy($image) * $width) / imagesx($image)),
-                $logo->getPunchoutBackground(),
-            );
-        }
+        [$width, $height] = match (true) {
+            null !== $width => [$width, $height ?? intval(($sourceHeight * $width) / $sourceWidth)],
+            null !== $height => [intval(($sourceWidth * $height) / $sourceHeight), $height],
+            default => [$sourceWidth, $sourceHeight],
+        };
 
-        // Only target height specified: calculate width
-        if (null !== $height) {
-            return new self(
-                $data,
-                $image,
-                $mimeType,
-                intval((imagesx($image) * $height) / imagesy($image)),
-                $height,
-                $logo->getPunchoutBackground(),
-            );
-        }
-
-        return new self($data, $image, $mimeType, imagesx($image), imagesy($image), $logo->getPunchoutBackground());
+        return new self($data, $image, $mimeType, $width, $height, $logo->getPunchoutBackground());
     }
 
     public function getData(): string
@@ -101,8 +83,12 @@ final readonly class LogoImageData
 
     public function getImage(): \GdImage
     {
-        if (!$this->image instanceof \GdImage) {
+        if ('image/svg+xml' === $this->mimeType) {
             throw new \Exception('SVG Images have no image resource');
+        }
+
+        if (null === $this->image) {
+            throw new \Exception('Function "imagecreatefromstring" does not exist: check your GD installation');
         }
 
         return $this->image;

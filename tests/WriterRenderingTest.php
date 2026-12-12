@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Endroid\QrCode\Tests;
 
 use Endroid\QrCode\Color\Color;
+use Endroid\QrCode\Logo\Logo;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\RoundBlockSizeMode;
 use Endroid\QrCode\Writer\EpsWriter;
@@ -12,6 +13,7 @@ use Endroid\QrCode\Writer\PdfWriter;
 use Endroid\QrCode\Writer\PngWriter;
 use Endroid\QrCode\Writer\SvgWriter;
 use Endroid\QrCode\Writer\WebPWriter;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class WriterRenderingTest extends TestCase
@@ -33,6 +35,29 @@ final class WriterRenderingTest extends TestCase
         $this->assertStringStartsWith('M11,11L111.33,11L111.33,25.33L11,25.33Z', (string) $xml->path['d']);
         $this->assertSame('#17436d', (string) $xml->path['fill']);
         $this->assertSame((string) $qrCode->getForegroundColor()->getOpacity(), (string) $xml->path['fill-opacity']);
+    }
+
+    #[TestWith([null, null, 3, 2])]
+    #[TestWith([10, null, 10, 6])]
+    #[TestWith([null, 5, 7, 5])]
+    #[TestWith([10, 5, 10, 5])]
+    public function testSvgRasterLogo(?int $width, ?int $height, int $expectedWidth, int $expectedHeight): void
+    {
+        $dataUri = 'data:image/gif;base64,R0lGODlhAwACAPAAAAAAAAAAACH5BAAAAAAALAAAAAADAAIAAAIChF8AOw==';
+        $logo = new Logo($dataUri, $width, $height);
+        $image = (new SvgWriter())->write(new QrCode('QR Code'), $logo)->getXml()->image;
+
+        $this->assertSame($dataUri, (string) $image['href']);
+        $this->assertSame((string) $expectedWidth, (string) $image['width']);
+        $this->assertSame((string) $expectedHeight, (string) $image['height']);
+    }
+
+    #[TestWith(['data:image/gif,GIF89a'])]
+    #[TestWith(['data:image/gif,GIF89a%00%00%00%00%00'])]
+    public function testSvgRasterLogoRejectsInvalidDimensions(string $path): void
+    {
+        $this->expectExceptionMessage('Unable to parse image data at path');
+        (new SvgWriter())->write(new QrCode('QR Code'), new Logo($path));
     }
 
     public function testEpsPreservesColorFormattingAndCoordinatePrecision(): void
