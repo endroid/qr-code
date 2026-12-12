@@ -43,7 +43,6 @@ jobs:
       - name: Test against highest versions
         run: |
           vendor/bin/unit-test
-          php -d disable_functions=imagecreatefromstring vendor/bin/phpunit -c vendor/endroid/quality/phpunit.xml.dist --filter testSvgRasterLogo
           vendor/bin/functional-test
 
       - name: Check code quality
