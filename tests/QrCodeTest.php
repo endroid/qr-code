@@ -36,6 +36,7 @@ use Endroid\QrCode\Writer\WebPWriter;
 use Endroid\QrCode\Writer\WriterInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class QrCodeTest extends TestCase
@@ -248,18 +249,37 @@ final class QrCodeTest extends TestCase
         $this->assertInstanceOf(SvgResult::class, $result);
     }
 
-    #[TestDox('Logo punchout background is only available for GD writers')]
-    public function testLogoPunchoutBackgroundAvailability(): void
+    public function testSvgLogoWithoutDimensions(): void
     {
-        $qrCode = new QrCode('QR Code');
-        $logo = new Logo(
-            path: __DIR__.'/assets/bender.svg',
-            resizeToWidth: 100,
-            punchoutBackground: true
-        );
+        $logo = new Logo(__DIR__.'/assets/bender.svg', 100, 50);
+        $xml = (new SvgWriter())->write(new QrCode('QR Code'), $logo, options: [
+            SvgWriter::WRITER_OPTION_EXCLUDE_SVG_WIDTH_AND_HEIGHT => true,
+        ])->getXml();
 
-        $svgWriter = new SvgWriter();
-        $this->expectExceptionMessageMatches('#The SVG writer does not support logo punchout background#');
-        $svgWriter->write($qrCode, $logo);
+        $this->assertSame('110', (string) $xml->image['x']);
+        $this->assertSame('135', (string) $xml->image['y']);
+        $this->assertFalse(isset($xml->clipPath));
+    }
+
+    #[TestWith([true, 0])]
+    #[TestWith([false, 127])]
+    public function testSvgLogoPunchout(bool $compact, int $alpha): void
+    {
+        $qrCode = new QrCode('QR Code', backgroundColor: new Color(255, 255, 255, $alpha));
+        $logo = new Logo(__DIR__.'/assets/bender.svg', 51, 30, punchoutBackground: true);
+        $xml = (new SvgWriter())->write($qrCode, $logo, options: [
+            SvgWriter::WRITER_OPTION_COMPACT => $compact,
+        ])->getXml();
+
+        $this->assertSame('134.5', (string) $xml->image['x']);
+        $this->assertSame('145', (string) $xml->image['y']);
+        $this->assertSame('url(#'.$xml->clipPath['id'].')', (string) $xml->g['clip-path']);
+        $this->assertSame('evenodd', (string) $xml->clipPath->path['clip-rule']);
+        $this->assertSame(
+            'M0,0L320,0L320,320L0,320ZM134.5,145L185.5,145L185.5,175L134.5,175Z',
+            (string) $xml->clipPath->path['d']
+        );
+        $this->assertSame((string) $qrCode->getBackgroundColor()->getOpacity(), (string) $xml->g->rect['fill-opacity']);
+        $this->assertTrue($compact ? isset($xml->g->path) : isset($xml->g->use));
     }
 }
