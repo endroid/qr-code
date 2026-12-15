@@ -103,6 +103,17 @@ final class WriterRenderingTest extends TestCase
         $this->assertTrue(imageistruecolor($trueColor));
     }
 
+    public function testPngPreservesLogoPunchoutOnOpaqueBackground(): void
+    {
+        $qrCode = new QrCode('QR Code', size: 200, margin: 0);
+        $logo = new Logo(__DIR__.'/assets/bender.png', resizeToWidth: 40, punchoutBackground: true);
+        $image = imagecreatefromstring((new PngWriter())->write($qrCode, $logo)->getString());
+
+        // The centered logo starts at (80, 80) with a transparent corner.
+        $this->assertSame(127, imagecolorsforindex($image, imagecolorat($image, 80, 80))['alpha']);
+        $this->assertSame(0, imagecolorsforindex($image, imagecolorat($image, 79, 80))['alpha']);
+    }
+
     public function testPdfUsesExistingDocumentWithoutAddingPage(): void
     {
         $pdf = new \FPDF();
