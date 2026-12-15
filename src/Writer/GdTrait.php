@@ -95,7 +95,7 @@ trait GdTrait
             src_height: imagesy($baseImage),
         );
 
-        if ($qrCode->getBackgroundColor()->getAlpha() > 0) {
+        if ($qrCode->getBackgroundColor()->getAlpha() > 0 || $logo?->getPunchoutBackground()) {
             imagesavealpha($targetImage, enable: true);
         }
 
