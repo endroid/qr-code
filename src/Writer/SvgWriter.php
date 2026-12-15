@@ -49,8 +49,10 @@ final readonly class SvgWriter implements WriterInterface
         $xml->addAttribute('viewBox', '0 0 ' . $matrix->getOuterSize() . ' ' . $matrix->getOuterSize());
 
         // These fixed, valid element names always produce a child element.
+        /** @var \SimpleXMLElement $drawing */
+        $drawing = $logo?->getPunchoutBackground() ? $xml->addChild('g') : $xml;
         /** @var \SimpleXMLElement $background */
-        $background = $xml->addChild('rect');
+        $background = $drawing->addChild('rect');
         $background->addAttribute('x', '0');
         $background->addAttribute('y', '0');
         $background->addAttribute('width', strval($matrix->getOuterSize()));
@@ -59,10 +61,10 @@ final readonly class SvgWriter implements WriterInterface
         $background->addAttribute('fill-opacity', strval($qrCode->getBackgroundColor()->getOpacity()));
 
         if ($options[self::WRITER_OPTION_COMPACT]) {
-            $this->writePath($xml, $qrCode, $matrix);
+            $this->writePath($drawing, $qrCode, $matrix);
         }
         if (!$options[self::WRITER_OPTION_COMPACT]) {
-            $this->writeBlockDefinitions($xml, $qrCode, $matrix, $options);
+            $this->writeBlockDefinitions($drawing, $qrCode, $matrix, $options);
         }
 
         $result = new SvgResult($matrix, $xml, boolval($options[self::WRITER_OPTION_EXCLUDE_XML_DECLARATION]));
@@ -153,21 +155,29 @@ final readonly class SvgWriter implements WriterInterface
     /** @param array<string, mixed> $options */
     private function addLogo(LogoInterface $logo, SvgResult $result, array $options): void
     {
-        if ($logo->getPunchoutBackground()) {
-            throw new \Exception('The SVG writer does not support logo punchout background');
-        }
-
         $logoImageData = LogoImageData::createForLogo($logo);
 
         $options[self::WRITER_OPTION_FORCE_XLINK_HREF] ??= false;
 
         $xml = $result->getXml();
+        $size = $result->getMatrix()->getOuterSize();
+        $x = ($size - $logoImageData->getWidth()) / 2;
+        $y = ($size - $logoImageData->getHeight()) / 2;
 
-        /** @var \SimpleXMLElement $xmlAttributes */
-        $xmlAttributes = $xml->attributes();
-
-        $x = (intval($xmlAttributes['width']) / 2) - ($logoImageData->getWidth() / 2);
-        $y = (intval($xmlAttributes['height']) / 2) - ($logoImageData->getHeight() / 2);
+        if ($logoImageData->getPunchoutBackground()) {
+            $path =
+                $this->createRectanglePath(0, 0, $size, $size)
+                . $this->createRectanglePath($x, $y, $size - $x, $size - $y);
+            $id = 'qr-clip-' . hash('xxh3', $path);
+            /** @var \SimpleXMLElement $clipPath */
+            $clipPath = $xml->addChild('clipPath');
+            $clipPath->addAttribute('id', $id);
+            /** @var \SimpleXMLElement $cutout */
+            $cutout = $clipPath->addChild('path');
+            $cutout->addAttribute('clip-rule', 'evenodd');
+            $cutout->addAttribute('d', $path);
+            $xml->g->addAttribute('clip-path', 'url(#' . $id . ')');
+        }
 
         /** @var \SimpleXMLElement $imageDefinition */
         $imageDefinition = $xml->addChild('image');
