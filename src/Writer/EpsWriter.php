@@ -71,11 +71,11 @@ final readonly class EpsWriter implements WriterInterface
     private function formatColor(ColorInterface $color): string
     {
         return (
-            number_format($color->getRed() / 100, decimals: 2, decimal_separator: '.', thousands_separator: ',')
+            number_format($color->getRed() / 255, decimals: 2, decimal_separator: '.', thousands_separator: ',')
             . ' '
-            . number_format($color->getGreen() / 100, decimals: 2, decimal_separator: '.', thousands_separator: ',')
+            . number_format($color->getGreen() / 255, decimals: 2, decimal_separator: '.', thousands_separator: ',')
             . ' '
-            . number_format($color->getBlue() / 100, decimals: 2, decimal_separator: '.', thousands_separator: ',')
+            . number_format($color->getBlue() / 255, decimals: 2, decimal_separator: '.', thousands_separator: ',')
         );
     }
 }
