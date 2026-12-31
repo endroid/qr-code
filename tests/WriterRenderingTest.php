@@ -73,8 +73,8 @@ final class WriterRenderingTest extends TestCase
 
         $lines = explode("\n", (new EpsWriter())->write($qrCode)->getString());
 
-        $this->assertSame('2.37 2.41 2.49 setrgbcolor', $lines[3]);
-        $this->assertSame('0.23 0.67 1.09 setrgbcolor', $lines[5]);
+        $this->assertSame('0.93 0.95 0.98 setrgbcolor', $lines[3]);
+        $this->assertSame('0.09 0.26 0.43 setrgbcolor', $lines[5]);
         $this->assertSame('11.0000000000 11.0000000000 14.3333333333 14.3333333333 F', $lines[6]);
     }
 
