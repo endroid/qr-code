@@ -134,4 +134,29 @@ final class WriterRenderingTest extends TestCase
         $this->assertSame(1, $pdf->PageNo());
         $this->assertStringContainsString('/URI (https://example.com)', $result->getString());
     }
+
+    public function testPdfLinkAreaMatchesQrCodeSizeAtOffset(): void
+    {
+        $pdf = new class extends \FPDF {
+            /** @var array<int|float|string> */
+            public array $linkArgs = [];
+
+            public function Link($x, $y, $w, $h, $link): void
+            {
+                $this->linkArgs = [$x, $y, $w, $h, $link];
+                parent::Link($x, $y, $w, $h, $link);
+            }
+        };
+        $pdf->AddPage();
+
+        (new PdfWriter())->write(new QrCode('QR Code'), options: [
+            'fpdf' => $pdf,
+            'x' => 7,
+            'y' => 11,
+            'link' => 'https://example.com',
+        ]);
+
+        // FPDF::Link() takes width and height, not the bottom-right corner.
+        $this->assertSame([7, 11, 320, 320, 'https://example.com'], $pdf->linkArgs);
+    }
 }

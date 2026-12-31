@@ -84,8 +84,8 @@ final readonly class PdfWriter implements WriterInterface
             $fpdf->Link(
                 $x,
                 $y,
-                $x + $matrix->getOuterSize(),
-                $y + $matrix->getOuterSize(),
+                $matrix->getOuterSize(),
+                $matrix->getOuterSize(),
                 $options[self::WRITER_OPTION_LINK],
             );
         }
