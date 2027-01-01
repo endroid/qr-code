@@ -282,4 +282,19 @@ final class QrCodeTest extends TestCase
         $this->assertSame((string) $qrCode->getBackgroundColor()->getOpacity(), (string) $xml->g->rect['fill-opacity']);
         $this->assertTrue($compact ? isset($xml->g->path) : isset($xml->g->use));
     }
+
+    #[TestWith(['utf-8', 'UTF-8'])]
+    #[TestWith(['utf8', 'UTF-8'])]
+    #[TestWith(['iso-8859-1', 'ISO-8859-1'])]
+    #[TestWith(['sjis', 'SJIS'])]
+    public function testEncodingNamesAreNormalized(string $value, string $expected): void
+    {
+        $this->assertSame($expected, strval(new Encoding($value)));
+    }
+
+    public function testInvalidEncodingIsRejected(): void
+    {
+        $this->expectExceptionMessage('Invalid encoding "not-an-encoding"');
+        new Encoding('not-an-encoding');
+    }
 }
