@@ -105,6 +105,7 @@ final readonly class PdfWriter implements WriterInterface
 
         // @todo Check how to add label height later
         $pdf = new \FPDF('P', $unit, [$matrix->getOuterSize(), $matrix->getOuterSize() + $labelSpace]);
+        $pdf->SetAutoPageBreak(false);
         $pdf->AddPage();
 
         return $pdf;
