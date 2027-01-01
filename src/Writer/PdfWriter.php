@@ -149,14 +149,11 @@ final readonly class PdfWriter implements WriterInterface
             }
             [$logoSourceWidth, $logoSourceHeight] = $imageSize;
 
-            if (null === $logoWidth) {
-                $logoWidth = (int) $logoSourceWidth;
-            }
-
-            if (null === $logoHeight) {
-                $aspectRatio = $logoWidth / $logoSourceWidth;
-                $logoHeight = (int) ($logoSourceHeight * $aspectRatio);
-            }
+            [$logoWidth, $logoHeight] = match (true) {
+                null !== $logoWidth => [$logoWidth, intval(($logoSourceHeight * $logoWidth) / $logoSourceWidth)],
+                null !== $logoHeight => [intval(($logoSourceWidth * $logoHeight) / $logoSourceHeight), $logoHeight],
+                default => [$logoSourceWidth, $logoSourceHeight],
+            };
         }
 
         $logoX = $x + ($size / 2) - ($logoWidth / 2);
