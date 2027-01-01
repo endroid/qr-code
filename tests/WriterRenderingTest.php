@@ -158,6 +158,16 @@ final class WriterRenderingTest extends TestCase
         $this->assertSame(1, $result->getPdf()->PageNo());
     }
 
+    public function testPdfContinuesAddedTextOnNewPage(): void
+    {
+        $pdf = (new PdfWriter())->write(new QrCode('QR Code'))->getPdf();
+        $pdf->SetFont('Helvetica', '', 12);
+        $pdf->SetY($pdf->GetPageHeight());
+        $pdf->Cell(0, 5, 'Added text');
+
+        $this->assertSame(2, $pdf->PageNo());
+    }
+
     public function testPdfUsesExistingDocumentWithoutAddingPage(): void
     {
         $pdf = new \FPDF();
