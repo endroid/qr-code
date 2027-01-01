@@ -114,6 +114,39 @@ final class WriterRenderingTest extends TestCase
         $this->assertSame(0, imagecolorsforindex($image, imagecolorat($image, 79, 80))['alpha']);
     }
 
+    #[TestWith([60, 20, null, 10, 30, 10])]
+    #[TestWith([20, 60, null, 90, 30, 90])]
+    #[TestWith([107, 107, 124, null, 124, 124])]
+    public function testPdfLogoKeepsAspectRatio(
+        int $sourceWidth,
+        int $sourceHeight,
+        ?int $width,
+        ?int $height,
+        int $expectedWidth,
+        int $expectedHeight,
+    ): void {
+        $path = sys_get_temp_dir().'/'.uniqid('logo-').'.png';
+        imagepng(imagecreatetruecolor($sourceWidth, $sourceHeight), $path);
+
+        $pdf = new \FPDF('P', 'pt');
+        $pdf->SetCompression(false);
+        $pdf->AddPage();
+
+        try {
+            $result = (new PdfWriter())->write(new QrCode('QR Code'), new Logo($path, $width, $height), options: [
+                'fpdf' => $pdf,
+            ]);
+        } finally {
+            unlink($path);
+        }
+
+        // FPDF draws an image as "q <width> 0 0 <height> <x> <y> cm /I1 Do Q", in points.
+        $this->assertStringContainsString(
+            sprintf('q %.2F 0 0 %.2F ', $expectedWidth, $expectedHeight),
+            $result->getString(),
+        );
+    }
+
     public function testPdfUsesExistingDocumentWithoutAddingPage(): void
     {
         $pdf = new \FPDF();
