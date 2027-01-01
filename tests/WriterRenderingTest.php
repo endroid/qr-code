@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Endroid\QrCode\Tests;
 
 use Endroid\QrCode\Color\Color;
+use Endroid\QrCode\Label\Label;
 use Endroid\QrCode\Logo\Logo;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\RoundBlockSizeMode;
@@ -145,6 +146,16 @@ final class WriterRenderingTest extends TestCase
             sprintf('q %.2F 0 0 %.2F ', $expectedWidth, $expectedHeight),
             $result->getString(),
         );
+    }
+
+    public function testPdfKeepsLabelOnTheSamePageInPoints(): void
+    {
+        $result = (new PdfWriter())->write(new QrCode('QR Code'), label: new Label('Label'), options: [
+            'unit' => 'pt',
+        ]);
+
+        // The label sits inside FPDF's default 2 cm bottom margin, which would start a new page.
+        $this->assertSame(1, $result->getPdf()->PageNo());
     }
 
     public function testPdfUsesExistingDocumentWithoutAddingPage(): void
